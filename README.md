@@ -42,10 +42,14 @@ curl -X POST http://localhost:3000/v1/responses \
 
 ### 返回 `404 page not found`
 
-代理本身已生效，该错误来自 **NVIDIA 上游**，常见原因：
+代理已生效，该错误来自 **NVIDIA 上游**，常见原因是**模型名不正确**：
 
-1. **API Key 无效**：需使用真实的 `nvapi-` 开头 Key
-2. **模型名不存在**：需使用 NVIDIA 模型目录中的名称，如 `meta/llama-3.1-8b-instruct`
+| 错误写法 | 正确写法 |
+|----------|----------|
+| `deepseek-v4-flash` | `deepseek-ai/deepseek-v4-flash` |
+| `gpt-4o` | `meta/llama-3.1-8b-instruct` 等 |
+
+NVIDIA 模型名格式为 `厂商/模型名`，可用以下命令查看完整列表：
 
 ```bash
 curl https://integrate.api.nvidia.com/v1/models

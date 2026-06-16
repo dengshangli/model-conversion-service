@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import {
+  buildCorsHeaders,
   buildUpstreamUrl,
   convertResponsesPath,
+  createPreflightResponse,
   proxyRequest,
   UPSTREAM_BASE_URL,
 } from "@/lib/proxy";
@@ -20,12 +22,13 @@ async function handleProxy(request: NextRequest, context: RouteContext) {
   const upstreamPath = convertResponsesPath(requestPath);
 
   if (!upstreamPath) {
+    const headers = buildCorsHeaders(request);
     return Response.json(
       {
         error: "Only paths ending with /responses are supported",
         path: requestPath,
       },
-      { status: 404 },
+      { status: 404, headers },
     );
   }
 
@@ -58,6 +61,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   return handleProxy(request, context);
 }
 
-export async function OPTIONS(request: NextRequest, context: RouteContext) {
-  return handleProxy(request, context);
+export async function OPTIONS(request: NextRequest) {
+  return createPreflightResponse(request);
 }

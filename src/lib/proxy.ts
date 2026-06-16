@@ -3,6 +3,46 @@ const CHAT_COMPLETIONS_SUFFIX = "/chat/completions";
 
 export const UPSTREAM_BASE_URL = "https://integrate.api.nvidia.com";
 
+const CORS_ALLOW_HEADERS =
+  "Content-Type, Authorization, api-key, Accept, Accept-Language";
+const CORS_ALLOW_METHODS = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
+
+export function buildCorsHeaders(request: Request): Headers {
+  const headers = new Headers();
+  const origin = request.headers.get("origin");
+
+  if (origin) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Credentials", "true");
+  } else {
+    headers.set("Access-Control-Allow-Origin", "*");
+  }
+
+  headers.set("Access-Control-Allow-Methods", CORS_ALLOW_METHODS);
+  headers.set("Access-Control-Allow-Headers", CORS_ALLOW_HEADERS);
+  headers.set("Vary", "Origin");
+
+  return headers;
+}
+
+export function mergeCorsHeaders(
+  request: Request,
+  responseHeaders: Headers,
+): Headers {
+  const corsHeaders = buildCorsHeaders(request);
+  corsHeaders.forEach((value, key) => {
+    responseHeaders.set(key, value);
+  });
+  return responseHeaders;
+}
+
+export function createPreflightResponse(request: Request): Response {
+  return new Response(null, {
+    status: 204,
+    headers: buildCorsHeaders(request),
+  });
+}
+
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
   "keep-alive",
@@ -66,9 +106,10 @@ export async function proxyRequest(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Upstream request failed";
+    const headers = buildCorsHeaders(request);
     return Response.json(
       { error: "Failed to reach upstream API", detail: message, upstreamUrl },
-      { status: 502 },
+      { status: 502, headers },
     );
   }
 
@@ -78,6 +119,8 @@ export async function proxyRequest(
       responseHeaders.set(key, value);
     }
   });
+
+  mergeCorsHeaders(request, responseHeaders);
 
   return new Response(upstreamResponse.body, {
     status: upstreamResponse.status,
